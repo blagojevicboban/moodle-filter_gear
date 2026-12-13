@@ -1,1 +1,39 @@
-<p>GEAR 3D models in any text of Moodle. Requires mod_gear 4.5.0 or later.</p>
+<p>Show a GEAR 3D model in any Moodle text: pages, books, lessons, labels, forums and question texts. Students orbit and zoom with mouse or touch, and the model can play its animation or turn on its own. No activity is needed.</p>
+<div>
+<a href="https://github.com/blagojevicboban/moodle-filter_gear/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-filter_gear/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+<a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
+<a href="https://github.com/blagojevicboban/moodle-filter_gear" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
+</div>
+<p><strong>What's new in 0.1.0</strong></p>
+<ul>
+<li><strong>First release:</strong> a small viewer for any text, built on the shared GEAR viewer module of mod_gear 4.5.0.</li>
+</ul>
+<p><strong>Core capabilities</strong></p>
+<ul>
+<li><strong>Library or your own file:</strong> use one of the eight models that ship with GEAR, or a glTF file (.glb or .gltf) of your own site.</li>
+<li><strong>Animation and rotation:</strong> choose the clip to play and turn automatic rotation on or off.</li>
+<li><strong>Light on the page:</strong> a model starts only when it scrolls into view, so a page with many models stays fast, and the Three.js library is loaded once and shared with the GEAR activity.</li>
+<li><strong>Safe by design:</strong> only the GEAR library and files of this site are accepted as a source. Nothing is sent to a server.</li>
+<li><strong>Languages:</strong> English, Serbian Latin and Serbian Cyrillic.</li>
+</ul>
+<p><strong>The GEAR plugins</strong></p>
+<ul>
+<li><strong>GEAR (mod_gear):</strong> the activity with hotspots, quizzes, guided tours, collaboration and AR/VR. It also holds the shared viewer.</li>
+<li><strong>GEAR 3D model filter (filter_gear):</strong> shows a 3D model in any page, book, lesson or label.</li>
+<li><strong>GEAR for TinyMCE (tiny_gear):</strong> an editor button to insert a model.</li>
+<li><strong>GEAR pick a part (qtype_gear):</strong> quiz questions answered by clicking a part of a model.</li>
+</ul>
+<p><strong>Requirements</strong></p>
+<ul>
+<li>Moodle 4.5 to 5.3.</li>
+<li>GEAR (mod_gear) 4.5.0 or later.</li>
+<li>No external server or browser plugin required.</li>
+</ul>
+<p><strong>Usage</strong></p>
+<p>Turn the filter on in Site administration, Plugins, Filters. Add an element with the attribute data-gear to a text, or use the GEAR for TinyMCE button. The README shows the attributes.</p>
+<p><strong>Links</strong></p>
+<ul>
+<li><a href="https://github.com/blagojevicboban/moodle-filter_gear">Source code and README</a></li>
+<li><a href="https://github.com/blagojevicboban/moodle-filter_gear/issues">Issue tracker</a></li>
+<li><a href="https://demo.codelabedu.com">Live demo</a></li>
+</ul>
