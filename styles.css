@@ -1,0 +1,33 @@
+.gear-embed {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-height: 200px;
+    margin: 0.5rem 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: #1a1a2e;
+    color: #e5e7eb;
+}
+
+.gear-embed .gear-embed-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    text-align: center;
+    pointer-events: none;
+}
+
+.gear-embed .gear-embed-hint {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    background: rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
