@@ -19,3 +19,12 @@ Requires **mod_gear 4.5.0** or later (the viewer is its `mod_gear/embed` module,
   (200 to 800, default 360), `data-title`: accessible name (optional).
 
 The tiny_gear plugin writes this markup from a dialog. Enable the filter in Site administration > Plugins > Filters.
+
+## Support the project
+
+This plugin is free and open source, and every feature in it stays free. If it is useful in your teaching, you can support its development:
+
+- [Sponsor on GitHub](https://github.com/sponsors/blagojevicboban)
+- [Donate via PayPal](https://paypal.me/blagojevicboban)
+
+A donation is voluntary. It does not unlock features or buy support. Bug reports and ideas are just as welcome in the issue tracker of this repository.
