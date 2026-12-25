@@ -1,5 +1,7 @@
 # filter_gear
 
+**Website:** [GEAR on CodeLab Edu](https://codelabedu.com/3d-ar-vr-learning-moodle) · [playground](https://codelabedu.com/gear-models) · [free question packs](https://codelabedu.com/packs)
+
 Show a GEAR 3D model in any Moodle text (page, book, lesson, label, forum, question text) with a small viewer: orbit
 with mouse or touch, zoom, optional animation and auto rotation. No activity is needed.
 
