@@ -5,7 +5,7 @@
 Show a GEAR 3D model in any Moodle text (page, book, lesson, label, forum, question text) with a small viewer: orbit
 with mouse or touch, zoom, optional animation and auto rotation. No activity is needed.
 
-Requires **mod_gear 4.5.0** or later (the viewer is its `mod_gear/embed` module, which shares one Three.js build).
+Requires **mod_gear 5.2.1** or later (the viewer is its `mod_gear/embed` module, which shares one Three.js build).
 
 ## Markup
 

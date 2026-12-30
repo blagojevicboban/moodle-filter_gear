@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.1] - 2026-12-30
+- Fixed: when more models are on the screen than the maximum of active viewers, they no longer keep replacing each other; the oldest one shows the Load 3D model button instead.
+- Changed: requires `mod_gear` 5.2.1.
+
 ## [1.1.0] - 2026-12-30
 - Added: support for saved initial camera angles via `data-camera="px,py,pz,tx,ty,tz"` (requires `mod_gear` 5.2.0).
 

@@ -206,16 +206,26 @@ const buildToolbar = (element, viewer, strings, initialClip) => {
 let state = null;
 
 /**
- * Destroy the oldest off-screen (or oldest overall) viewer when the WebGL pool reaches its limit.
+ * Is the element on the screen or close to it (the same margin as the observer that starts the viewers)?
+ *
+ * @param {Element} element
+ * @returns {boolean}
+ */
+const isNearScreen = (element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.bottom >= -200 && rect.top <= window.innerHeight + 200;
+};
+
+/**
+ * Destroy the oldest off-screen (or oldest overall) viewer when the WebGL pool reaches its limit. A viewer that is still
+ * on the screen gets the load button instead of the observer, otherwise the two would keep replacing each other.
  *
  * @param {Object} poolState Shared filter state
  */
 const evictIfNeeded = (poolState) => {
     while (poolState.active.length >= poolState.config.maxviewers) {
-        let index = poolState.active.findIndex((entry) => {
-            const rect = entry.element.getBoundingClientRect();
-            return rect.bottom < -200 || rect.top > window.innerHeight + 200;
-        });
+        let index = poolState.active.findIndex((entry) => !isNearScreen(entry.element));
+        const offscreen = index !== -1;
         if (index === -1) {
             index = 0;
         }
@@ -225,7 +235,7 @@ const evictIfNeeded = (poolState) => {
         }
         removed.element.textContent = '';
         removed.element.setAttribute('data-gear-state', 'waiting');
-        if (poolState.observer && !shouldClickToLoad(removed.element, poolState.config)) {
+        if (offscreen && poolState.observer && !shouldClickToLoad(removed.element, poolState.config)) {
             poolState.observer.observe(removed.element);
         } else {
             showClickToLoad(removed.element, poolState);
@@ -307,6 +317,8 @@ const start = async(element, poolState) => {
             },
         });
         loadingBox.remove();
+        // Other viewers may have finished loading in the meantime.
+        evictIfNeeded(poolState);
         poolState.active.push({element, viewer});
         element.appendChild(buildToolbar(element, viewer, strings, initialClip));
         const hint = document.createElement('div');
