@@ -33,6 +33,34 @@ namespace filter_gear;
  */
 class text_filter extends \core_filters\text_filter {
     /**
+     * Read validated viewer configuration from plugin settings.
+     *
+     * @return array
+     */
+    public static function get_viewer_config(): array {
+        $height = (int) get_config('filter_gear', 'defaultheight');
+        if ($height < 200 || $height > 800) {
+            $height = 360;
+        }
+        $bg = trim((string) get_config('filter_gear', 'defaultbg'));
+        if (!preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $bg)) {
+            $bg = '#1a1a2e';
+        }
+        $maxviewers = (int) get_config('filter_gear', 'maxviewers');
+        if ($maxviewers < 2 || $maxviewers > 16) {
+            $maxviewers = 6;
+        }
+        $preventwheel = get_config('filter_gear', 'preventwheel');
+        return [
+            'defaultheight' => $height,
+            'defaultbg' => $bg,
+            'maxviewers' => $maxviewers,
+            'clicktoload' => !empty(get_config('filter_gear', 'clicktoload')),
+            'preventwheel' => $preventwheel === false ? true : !empty($preventwheel),
+        ];
+    }
+
+    /**
      * Load the viewer AMD module when the text contains an embedded model.
      *
      * @param string $text
@@ -44,7 +72,7 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-gear') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_gear/viewer', 'init');
+        $PAGE->requires->js_call_amd('filter_gear/viewer', 'init', [self::get_viewer_config()]);
         return $text;
     }
 }

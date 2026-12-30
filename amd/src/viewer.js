@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Turns [data-gear] elements into GEAR 3D viewers (mod_gear/embed), when they scroll into view.
+ * Turns [data-gear] elements into GEAR 3D viewers (mod_gear/embed), with lazy loading, WebGL pool recycling
+ * and a compact control toolbar.
  *
  * @module     filter_gear/viewer
  * @copyright  2026 Boban Blagojević
@@ -26,6 +27,7 @@ import {getStrings} from 'core/str';
 
 const LIBRARY_FILE = /^[a-z0-9_]+\.glb$/;
 const MODEL_FILE = /\.(glb|gltf)$/i;
+const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /**
  * Turn the data-gear value into a model URL, or null when the source is not allowed: only the library of mod_gear and
@@ -53,14 +55,27 @@ export const resolveSource = (source) => {
 };
 
 /**
- * Height in pixels of an element: data-height between 200 and 800, default 360.
+ * Height in pixels of an element: data-height between 200 and 800, falling back to config default.
  *
  * @param {Element} element
+ * @param {number} defaultHeight
  * @returns {number}
  */
-const heightOf = (element) => {
+const heightOf = (element, defaultHeight) => {
     const value = parseInt(element.getAttribute('data-height'), 10);
-    return Math.min(800, Math.max(200, Number.isNaN(value) ? 360 : value));
+    return Math.min(800, Math.max(200, Number.isNaN(value) ? defaultHeight : value));
+};
+
+/**
+ * Background hex color for an element.
+ *
+ * @param {Element} element
+ * @param {string} defaultBg
+ * @returns {string}
+ */
+const backgroundOf = (element, defaultBg) => {
+    const raw = (element.getAttribute('data-bg') || '').trim();
+    return HEX_COLOR.test(raw) ? raw : defaultBg;
 };
 
 /**
@@ -80,29 +95,219 @@ const status = (element, message) => {
 };
 
 /**
+ * Create a compact toolbar button.
+ *
+ * @param {string} label Accessible label and tooltip
+ * @param {string} text Button label text
+ * @param {Function} onClick Click handler
+ * @returns {HTMLButtonElement}
+ */
+const makeButton = (label, text, onClick) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'gear-embed-btn';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.textContent = text;
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onClick(btn);
+    });
+    return btn;
+};
+
+/**
+ * Build the mini-toolbar for an active viewer.
+ *
+ * @param {Element} element Container
+ * @param {Object} viewer Handle returned by mod_gear/embed
+ * @param {Object} strings Localized strings
+ * @param {string} initialClip Clip name requested by data-clip
+ * @returns {HTMLDivElement}
+ */
+const buildToolbar = (element, viewer, strings, initialClip) => {
+    const bar = document.createElement('div');
+    bar.className = 'gear-embed-toolbar';
+
+    const clips = viewer.clips ? viewer.clips() : [];
+    if (clips.length > 0 && viewer.pauseAnimation && viewer.resumeAnimation) {
+        const playBtn = makeButton(
+            viewer.isPlaying() ? strings.pause : strings.play,
+            viewer.isPlaying() ? '⏸' : '▶',
+            (btn) => {
+                if (viewer.isPlaying()) {
+                    viewer.pauseAnimation();
+                    btn.textContent = '▶';
+                    btn.title = strings.play;
+                    btn.setAttribute('aria-label', strings.play);
+                } else {
+                    viewer.resumeAnimation();
+                    btn.textContent = '⏸';
+                    btn.title = strings.pause;
+                    btn.setAttribute('aria-label', strings.pause);
+                }
+            }
+        );
+        bar.appendChild(playBtn);
+
+        if (clips.length > 1) {
+            const select = document.createElement('select');
+            select.className = 'gear-embed-clip';
+            select.setAttribute('aria-label', strings.clipselect);
+            clips.forEach((name) => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                if (name === initialClip) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+            select.addEventListener('change', () => {
+                viewer.play(select.value);
+                playBtn.textContent = '⏸';
+                playBtn.title = strings.pause;
+                playBtn.setAttribute('aria-label', strings.pause);
+            });
+            bar.appendChild(select);
+        }
+    }
+
+    if (viewer.setAutorotate && viewer.getAutorotate) {
+        const rotBtn = makeButton(strings.autorotate, '↻', (btn) => {
+            const next = !viewer.getAutorotate();
+            viewer.setAutorotate(next);
+            btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+            btn.classList.toggle('is-active', next);
+        });
+        const active = viewer.getAutorotate();
+        rotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        rotBtn.classList.toggle('is-active', active);
+        bar.appendChild(rotBtn);
+    }
+
+    if (viewer.resetCamera) {
+        bar.appendChild(makeButton(strings.resetview, '⌖', () => viewer.resetCamera()));
+    }
+
+    if (element.requestFullscreen) {
+        bar.appendChild(makeButton(strings.fullscreen, '⛶', () => {
+            if (document.fullscreenElement === element) {
+                document.exitFullscreen();
+            } else {
+                element.requestFullscreen();
+            }
+        }));
+    }
+
+    return bar;
+};
+
+let state = null;
+
+/**
+ * Destroy the oldest off-screen (or oldest overall) viewer when the WebGL pool reaches its limit.
+ *
+ * @param {Object} poolState Shared filter state
+ */
+const evictIfNeeded = (poolState) => {
+    while (poolState.active.length >= poolState.config.maxviewers) {
+        let index = poolState.active.findIndex((entry) => {
+            const rect = entry.element.getBoundingClientRect();
+            return rect.bottom < -200 || rect.top > window.innerHeight + 200;
+        });
+        if (index === -1) {
+            index = 0;
+        }
+        const [removed] = poolState.active.splice(index, 1);
+        if (removed.viewer) {
+            removed.viewer.destroy();
+        }
+        removed.element.textContent = '';
+        removed.element.setAttribute('data-gear-state', 'waiting');
+        if (poolState.observer && !shouldClickToLoad(removed.element, poolState.config)) {
+            poolState.observer.observe(removed.element);
+        } else {
+            showClickToLoad(removed.element, poolState);
+        }
+    }
+};
+
+/**
+ * Whether an element should wait for an explicit user click before mounting WebGL.
+ *
+ * @param {Element} element
+ * @param {Object} config
+ * @returns {boolean}
+ */
+const shouldClickToLoad = (element, config) => (
+    config.clicktoload || element.getAttribute('data-clicktoload') === '1'
+);
+
+/**
+ * Render a click-to-load button overlay inside the embed box.
+ *
+ * @param {Element} element
+ * @param {Object} poolState
+ */
+const showClickToLoad = (element, poolState) => {
+    element.style.height = heightOf(element, poolState.config.defaultheight) + 'px';
+    element.style.background = backgroundOf(element, poolState.config.defaultbg);
+    element.textContent = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'gear-embed-status gear-embed-interactive';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-primary btn-sm gear-embed-loadbtn';
+    btn.textContent = poolState.strings.loadmodel;
+    btn.addEventListener('click', () => {
+        element.setAttribute('data-gear-state', 'started');
+        start(element, poolState);
+    });
+    wrap.appendChild(btn);
+    element.appendChild(wrap);
+};
+
+/**
  * Start the viewer of one element.
  *
  * @param {Element} element
- * @param {Object} strings Texts
+ * @param {Object} poolState Shared filter state
  */
-const start = async(element, strings) => {
+const start = async(element, poolState) => {
+    const {strings, config} = poolState;
     const url = resolveSource(element.getAttribute('data-gear'));
-    element.style.height = heightOf(element) + 'px';
+    element.style.height = heightOf(element, config.defaultheight) + 'px';
+    const bg = backgroundOf(element, config.defaultbg);
+    element.style.background = bg;
     if (!url) {
         status(element, strings.source);
         return;
     }
+    evictIfNeeded(poolState);
     const loadingBox = status(element, strings.loading);
+    const initialClip = element.getAttribute('data-clip') || '';
     try {
         const title = element.getAttribute('data-title') || '';
         const label = (title ? strings.label.replace('{a}', title) : strings.label.replace('{a}', '')).trim();
-        await mount(element, {
+        const viewer = await mount(element, {
             url,
-            clip: element.getAttribute('data-clip') || '',
+            clip: initialClip,
             autorotate: element.getAttribute('data-autorotate') === '1',
+            background: bg,
+            scrollZoom: !config.preventwheel,
             label,
+            oncontextlost: () => {
+                const idx = poolState.active.findIndex((item) => item.element === element);
+                if (idx !== -1) {
+                    poolState.active.splice(idx, 1);
+                }
+                showClickToLoad(element, poolState);
+            },
         });
         loadingBox.remove();
+        poolState.active.push({element, viewer});
+        element.appendChild(buildToolbar(element, viewer, strings, initialClip));
         const hint = document.createElement('div');
         hint.className = 'gear-embed-hint';
         hint.textContent = strings.hint;
@@ -114,25 +319,27 @@ const start = async(element, strings) => {
 };
 
 /**
- * Find the embeds that are not started yet and start each one when it comes into view.
+ * Find the embeds that are not started yet and start each one when it comes into view (or on click).
  *
- * @param {Object} strings Texts
- * @param {IntersectionObserver|null} observer
+ * @param {Object} poolState Shared filter state
  */
-const scan = (strings, observer) => {
+const scan = (poolState) => {
     document.querySelectorAll('[data-gear]:not([data-gear-state])').forEach((element) => {
-        element.setAttribute('data-gear-state', 'waiting');
         element.classList.add('gear-embed');
-        if (!observer) {
-            element.setAttribute('data-gear-state', 'started');
-            start(element, strings);
+        if (shouldClickToLoad(element, poolState.config)) {
+            element.setAttribute('data-gear-state', 'waiting');
+            showClickToLoad(element, poolState);
             return;
         }
-        observer.observe(element);
+        element.setAttribute('data-gear-state', 'waiting');
+        if (!poolState.observer) {
+            element.setAttribute('data-gear-state', 'started');
+            start(element, poolState);
+            return;
+        }
+        poolState.observer.observe(element);
     });
 };
-
-let state = null;
 
 /**
  * Check whether any mutation record added an element node.
@@ -151,39 +358,58 @@ const hasAddedElements = (mutations) => mutations.some((mutation) => {
 
 /**
  * Initialise the filter (singleton: safe to call multiple times on one page).
+ *
+ * @param {Object} [options] Optional config from text_filter::get_viewer_config()
  */
-export const init = async() => {
+export const init = async(options = {}) => {
     if (state) {
         if (state.ready) {
-            scan(state.strings, state.observer);
+            scan(state);
         }
         return;
     }
-    state = {ready: false, strings: null, observer: null};
-    const [source, loading, error, hint, label] = await getStrings([
+    const config = {
+        defaultheight: options.defaultheight || 360,
+        defaultbg: options.defaultbg || '#1a1a2e',
+        maxviewers: options.maxviewers || 6,
+        clicktoload: !!options.clicktoload,
+        preventwheel: options.preventwheel !== undefined ? !!options.preventwheel : true,
+    };
+    state = {ready: false, config, strings: null, observer: null, active: []};
+    const [
+        source, loading, error, hint, label,
+        play, pause, autorotate, resetview, fullscreen, clipselect, loadmodel,
+    ] = await getStrings([
         {key: 'error_source', component: 'filter_gear'},
         {key: 'loading', component: 'filter_gear'},
         {key: 'error_load', component: 'filter_gear'},
         {key: 'hint', component: 'filter_gear'},
         {key: 'viewerlabel', component: 'filter_gear', param: '{a}'},
+        {key: 'play', component: 'filter_gear'},
+        {key: 'pause', component: 'filter_gear'},
+        {key: 'autorotate', component: 'filter_gear'},
+        {key: 'resetview', component: 'filter_gear'},
+        {key: 'fullscreen', component: 'filter_gear'},
+        {key: 'clipselect', component: 'filter_gear'},
+        {key: 'loadmodel', component: 'filter_gear'},
     ]);
-    const strings = {source, loading, error, hint, label};
-    let observer = null;
+    state.strings = {
+        source, loading, error, hint, label,
+        play, pause, autorotate, resetview, fullscreen, clipselect, loadmodel,
+    };
     if (window.IntersectionObserver) {
-        observer = new IntersectionObserver((entries) => {
+        state.observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting && entry.target.getAttribute('data-gear-state') === 'waiting') {
                     entry.target.setAttribute('data-gear-state', 'started');
-                    observer.unobserve(entry.target);
-                    start(entry.target, strings);
+                    state.observer.unobserve(entry.target);
+                    start(entry.target, state);
                 }
             });
         }, {rootMargin: '200px'});
     }
-    state.strings = strings;
-    state.observer = observer;
     state.ready = true;
-    scan(strings, observer);
+    scan(state);
     // Content added later (a dialog, a lazily loaded activity).
     if (window.MutationObserver) {
         let timer = null;
@@ -196,7 +422,7 @@ export const init = async() => {
             }
             timer = window.setTimeout(() => {
                 timer = null;
-                scan(strings, observer);
+                scan(state);
             }, 150);
         }).observe(document.body, {childList: true, subtree: true});
     }

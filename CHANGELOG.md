@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0] - 2026-12-30
+- Added: WebGL viewer pool that recycles off-screen contexts on pages with many embedded 3D models.
+- Added: compact viewer mini-toolbar (Play/Pause animation, clip switcher, auto-rotate toggle, reset view, fullscreen).
+- Added: site administration settings (default height, default background colour, maximum active viewers, click-to-load mode, wheel-zoom gating to prevent scroll hijacking) and per-embed `data-bg` / `data-clicktoload` attributes.
+- Added: keyboard controls and WebGL context-lost recovery via `mod_gear` 5.1.0.
+- Added: unit tests for settings validation and privacy provider.
+- Changed: maturity raised to stable (`MATURITY_STABLE`).
+
 ## [0.2.0] - 2026-12-30
 - Fixed: singleton initialisation guard so multiple filter calls on the same page do not attach duplicate observers.
 - Fixed: debounced MutationObserver that ignores non-element DOM changes.

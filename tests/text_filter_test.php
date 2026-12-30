@@ -51,4 +51,31 @@ final class text_filter_test extends \advanced_testcase {
         $text = '<div class="gear-embed" data-gear="library:human_heart.glb"></div>';
         $this->assertSame($text, $filter->filter($text));
     }
+
+    /**
+     * Viewer configuration validates bounds and hex background colours.
+     */
+    public function test_viewer_config_validation(): void {
+        $this->resetAfterTest();
+        set_config('defaultheight', 50, 'filter_gear');
+        set_config('defaultbg', 'not-a-color', 'filter_gear');
+        set_config('maxviewers', 99, 'filter_gear');
+        set_config('clicktoload', 1, 'filter_gear');
+        set_config('preventwheel', 0, 'filter_gear');
+
+        $config = text_filter::get_viewer_config();
+        $this->assertSame(360, $config['defaultheight']);
+        $this->assertSame('#1a1a2e', $config['defaultbg']);
+        $this->assertSame(6, $config['maxviewers']);
+        $this->assertTrue($config['clicktoload']);
+        $this->assertFalse($config['preventwheel']);
+
+        set_config('defaultheight', 480, 'filter_gear');
+        set_config('defaultbg', '#0f172a', 'filter_gear');
+        set_config('maxviewers', 4, 'filter_gear');
+        $valid = text_filter::get_viewer_config();
+        $this->assertSame(480, $valid['defaultheight']);
+        $this->assertSame('#0f172a', $valid['defaultbg']);
+        $this->assertSame(4, $valid['maxviewers']);
+    }
 }

@@ -21,6 +21,45 @@
     pointer-events: none;
 }
 
+.gear-embed .gear-embed-status.gear-embed-interactive {
+    pointer-events: auto;
+}
+
+.gear-embed .gear-embed-toolbar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    z-index: 2;
+}
+
+.gear-embed .gear-embed-btn,
+.gear-embed .gear-embed-clip {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.25rem;
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    padding: 0.2rem 0.45rem;
+    cursor: pointer;
+}
+
+.gear-embed .gear-embed-btn:hover,
+.gear-embed .gear-embed-btn:focus-visible,
+.gear-embed .gear-embed-clip:hover,
+.gear-embed .gear-embed-clip:focus-visible {
+    background: rgba(99, 102, 241, 0.85);
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+}
+
+.gear-embed .gear-embed-btn.is-active {
+    background: rgba(99, 102, 241, 0.85);
+}
+
 .gear-embed .gear-embed-hint {
     position: absolute;
     right: 0.5rem;

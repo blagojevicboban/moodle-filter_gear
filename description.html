@@ -4,10 +4,12 @@
 <a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
 <a href="https://github.com/blagojevicboban/moodle-filter_gear" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
 </div>
-<p><strong>What's new in 0.2.0</strong></p>
+<p><strong>What's new in 1.0.0</strong></p>
 <ul>
-<li><strong>Smoother multi-embed pages:</strong> singleton initialisation and a debounced observer avoid duplicate work on pages with many embeds or dynamic content.</li>
-<li><strong>Cleaner loading and accessibility:</strong> the loading message stays visible until the model finishes mounting, and accessible labels have no trailing whitespace. Maturity raised to beta.</li>
+<li><strong>Viewer mini-toolbar:</strong> play or pause animations, switch clips, toggle auto-rotation, reset the camera view and open fullscreen directly on each embedded model.</li>
+<li><strong>WebGL pool and scroll safety:</strong> off-screen viewers are recycled automatically on pages with many models, and mouse-wheel zoom waits until the viewer is clicked or focused.</li>
+<li><strong>Site settings and custom backgrounds:</strong> configure default height, background colour (also via data-bg), maximum active viewers and click-to-load mode in Site administration.</li>
+<li><strong>Stable release:</strong> keyboard controls via mod_gear 5.1.0, expanded automated tests and maturity raised to stable.</li>
 </ul>
 <p><strong>Core capabilities</strong></p>
 <ul>
@@ -27,7 +29,7 @@
 <p><strong>Requirements</strong></p>
 <ul>
 <li>Moodle 4.5 to 5.3.</li>
-<li>GEAR (mod_gear) 4.5.0 or later.</li>
+<li>GEAR (mod_gear) 5.1.0 or later.</li>
 <li>No external server or browser plugin required.</li>
 </ul>
 <p><strong>Usage</strong></p>
