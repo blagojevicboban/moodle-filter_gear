@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+- Added: support for saved initial camera angles via `data-camera="px,py,pz,tx,ty,tz"` (requires `mod_gear` 5.2.0).
+
 ## [1.0.0] - 2026-12-30
 - Added: WebGL viewer pool that recycles off-screen contexts on pages with many embedded 3D models.
 - Added: compact viewer mini-toolbar (Play/Pause animation, clip switcher, auto-rotate toggle, reset view, fullscreen).

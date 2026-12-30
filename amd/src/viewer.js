@@ -295,6 +295,7 @@ const start = async(element, poolState) => {
             clip: initialClip,
             autorotate: element.getAttribute('data-autorotate') === '1',
             background: bg,
+            camera: element.getAttribute('data-camera') || '',
             scrollZoom: !config.preventwheel,
             label,
             oncontextlost: () => {
