@@ -68,6 +68,7 @@ const heightOf = (element) => {
  *
  * @param {Element} element
  * @param {string} message
+ * @returns {HTMLDivElement}
  */
 const status = (element, message) => {
     element.textContent = '';
@@ -75,6 +76,7 @@ const status = (element, message) => {
     box.className = 'gear-embed-status';
     box.textContent = message;
     element.appendChild(box);
+    return box;
 };
 
 /**
@@ -90,16 +92,17 @@ const start = async(element, strings) => {
         status(element, strings.source);
         return;
     }
-    status(element, strings.loading);
+    const loadingBox = status(element, strings.loading);
     try {
         const title = element.getAttribute('data-title') || '';
-        element.textContent = '';
+        const label = (title ? strings.label.replace('{a}', title) : strings.label.replace('{a}', '')).trim();
         await mount(element, {
             url,
             clip: element.getAttribute('data-clip') || '',
             autorotate: element.getAttribute('data-autorotate') === '1',
-            label: title ? strings.label.replace('{a}', title) : strings.label.replace('{a}', ''),
+            label,
         });
+        loadingBox.remove();
         const hint = document.createElement('div');
         hint.className = 'gear-embed-hint';
         hint.textContent = strings.hint;
@@ -129,10 +132,34 @@ const scan = (strings, observer) => {
     });
 };
 
+let state = null;
+
 /**
- * Initialise the filter.
+ * Check whether any mutation record added an element node.
+ *
+ * @param {MutationRecord[]} mutations
+ * @returns {boolean}
+ */
+const hasAddedElements = (mutations) => mutations.some((mutation) => {
+    for (let i = 0; i < mutation.addedNodes.length; i++) {
+        if (mutation.addedNodes[i].nodeType === 1) {
+            return true;
+        }
+    }
+    return false;
+});
+
+/**
+ * Initialise the filter (singleton: safe to call multiple times on one page).
  */
 export const init = async() => {
+    if (state) {
+        if (state.ready) {
+            scan(state.strings, state.observer);
+        }
+        return;
+    }
+    state = {ready: false, strings: null, observer: null};
     const [source, loading, error, hint, label] = await getStrings([
         {key: 'error_source', component: 'filter_gear'},
         {key: 'loading', component: 'filter_gear'},
@@ -153,9 +180,24 @@ export const init = async() => {
             });
         }, {rootMargin: '200px'});
     }
+    state.strings = strings;
+    state.observer = observer;
+    state.ready = true;
     scan(strings, observer);
     // Content added later (a dialog, a lazily loaded activity).
     if (window.MutationObserver) {
-        new MutationObserver(() => scan(strings, observer)).observe(document.body, {childList: true, subtree: true});
+        let timer = null;
+        new MutationObserver((mutations) => {
+            if (!hasAddedElements(mutations)) {
+                return;
+            }
+            if (timer) {
+                window.clearTimeout(timer);
+            }
+            timer = window.setTimeout(() => {
+                timer = null;
+                scan(strings, observer);
+            }, 150);
+        }).observe(document.body, {childList: true, subtree: true});
     }
 };

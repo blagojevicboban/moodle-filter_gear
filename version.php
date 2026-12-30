@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'filter_gear';
-$plugin->version   = 2026121300;
+$plugin->version   = 2026123002;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
-$plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.1.0';
+$plugin->maturity  = MATURITY_BETA;
+$plugin->release   = '0.2.0';
 $plugin->dependencies = ['mod_gear' => 2026121300];
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-filter_gear';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-filter_gear/issues';
