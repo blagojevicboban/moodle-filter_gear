@@ -72,7 +72,10 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-gear') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_gear/viewer', 'init', [self::get_viewer_config()]);
+        $config = self::get_viewer_config();
+        $config['tutor'] = class_exists('\\local_labtutor\\local\\tutor')
+            ? \local_labtutor\local\tutor::config($PAGE->context) : null;
+        $PAGE->requires->js_call_amd('filter_gear/viewer', 'init', [$config]);
         return $text;
     }
 }

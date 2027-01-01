@@ -332,6 +332,41 @@ const start = async(element, poolState) => {
 };
 
 /**
+ * Mount the optional Lab Tutor character (local_labtutor) beside an embedded GEAR 3D model.
+ *
+ * @param {Element} element
+ * @param {?Object} tutor
+ */
+const addTutor = async(element, tutor) => {
+    if (!tutor || element.closest('.que')) {
+        return;
+    }
+    const before = element.previousElementSibling;
+    const task = before && /^(P|H[1-6]|DIV)$/.test(before.tagName) && !before.querySelector('[data-gear]')
+        ? before.textContent.trim().slice(0, 1500) : '';
+    const model = (element.getAttribute('data-gear') || '').replace(/^library:/, '');
+    try {
+        const {mount: mountTutor} = await import('local_labtutor/avatar');
+        await mountTutor(element, {
+            contextid: tutor.contextid,
+            kind: 'gear',
+            name: tutor.name,
+            ai: tutor.ai,
+            openquiz: tutor.openquiz || '',
+            speech: Boolean(tutor.speech),
+            speechlang: tutor.speechlang || '',
+            lang: () => model || '3D Model',
+            getTask: () => task,
+            getWork: () => `3D model: ${model}`,
+            getProblem: () => '',
+            getOutcome: () => '',
+        });
+    } catch (e) {
+        // Optional companion plugin: without local_labtutor the 3D viewer works as before.
+    }
+};
+
+/**
  * Find the embeds that are not started yet and start each one when it comes into view (or on click).
  *
  * @param {Object} poolState Shared filter state
@@ -339,6 +374,7 @@ const start = async(element, poolState) => {
 const scan = (poolState) => {
     document.querySelectorAll('[data-gear]:not([data-gear-state])').forEach((element) => {
         element.classList.add('gear-embed');
+        addTutor(element, poolState.config.tutor);
         if (shouldClickToLoad(element, poolState.config)) {
             element.setAttribute('data-gear-state', 'waiting');
             showClickToLoad(element, poolState);
@@ -387,6 +423,7 @@ export const init = async(options = {}) => {
         maxviewers: options.maxviewers || 6,
         clicktoload: !!options.clicktoload,
         preventwheel: options.preventwheel !== undefined ? !!options.preventwheel : true,
+        tutor: options.tutor || null,
     };
     state = {ready: false, config, strings: null, observer: null, active: []};
     const [
