@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2027-01-01
+
+### Added
+- Optional Lab Tutor: with the plugin `local_labtutor` installed and switched on, a tutor character beside an exercise gives three levels of hints, never the solution. Without that plugin nothing changes.
+
 ## [1.1.1] - 2026-12-30
 - Fixed: when more models are on the screen than the maximum of active viewers, they no longer keep replacing each other; the oldest one shows the Load 3D model button instead.
 - Changed: requires `mod_gear` 5.2.1.
